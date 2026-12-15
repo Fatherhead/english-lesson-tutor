@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--
+  Шаблон интерактивного окна упражнения (Hermes desktop, ::preview{file="..."}).
+  Меняй только: <h2>, .task, содержимое .ex и список ids в скрипте.
+  Стили — только на переменных темы; своих фона/шрифта/отступов body не задавать.
+  Для упражнения-сопоставления замени <input class="gap"> на <select class="match"> с буквами a/b/c/d.
+  После проверки ответов добавь к верным .ex класс ok и <span class="fb">&#10003; Correct</span>,
+  поле сделай disabled, а внизу оставь кнопку data-hermes-send="Next exercise: N.M+1".
+-->
+<style>
+  * { box-sizing: border-box; }
+  body { color: var(--foreground); font-family: inherit; margin: 0; font-size: 15px; line-height: 1.55; }
+  h2 { font-size: 20px; margin: 0 0 6px; }
+  .task { margin: 0 0 12px; }
+  .parts { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin: 0 0 14px; font-size: 14px; }
+  .parts div { padding: 2px 0; }
+  .parts b { display: inline-block; width: 1.2em; color: var(--muted-foreground); font-weight: 600; }
+  .diary { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin: 0 0 14px; font-size: 14px; }
+  .diary .m { font-weight: 700; margin-bottom: 4px; }
+  table.d { border-collapse: collapse; width: 100%; }
+  table.d td { padding: 4px 6px; vertical-align: top; border-bottom: 1px solid var(--border); }
+  table.d tr:last-child td { border-bottom: none; }
+  table.d td.day { width: 9.5em; }
+  table.d td.ampm { width: 3.2em; color: var(--muted-foreground); }
+  table.d .t { color: var(--muted-foreground); margin-right: 5px; }
+  .ex { border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; margin: 0 0 9px; }
+  .ex.ok { border-color: var(--accent); }
+  .ex.fix { border-color: var(--accent); }
+  .ex .num { color: var(--muted-foreground); margin-right: 6px; }
+  .ex u { text-decoration-color: var(--accent); text-underline-offset: 3px; }
+  input.ans {
+    font: inherit; color: var(--foreground); background: transparent;
+    border: none; border-bottom: 1.5px dashed var(--accent);
+    width: 100%; padding: 3px 2px; outline: none;
+  }
+  input.ans:disabled { border-bottom-style: solid; opacity: 1; -webkit-text-fill-color: var(--foreground); }
+  textarea {
+    font: inherit; color: var(--foreground); background: transparent;
+    border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px;
+    width: 100%; min-height: 130px; resize: vertical; outline: none; line-height: 1.6;
+  }
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: var(--muted-foreground); opacity: .55; }
+  input.gap {
+    font: inherit; color: var(--foreground); background: transparent;
+    border: none; border-bottom: 1.5px dashed var(--accent);
+    min-width: 200px; width: min(360px, 60%); padding: 1px 4px; outline: none;
+  }
+  input.gap::placeholder { color: var(--muted-foreground); opacity: .55; }
+  input.gap:disabled { border-bottom-style: solid; opacity: 1; -webkit-text-fill-color: var(--foreground); }
+  select.match {
+    font: inherit; color: var(--foreground); background: var(--card);
+    border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; margin-left: 6px; min-width: 76px; cursor: pointer;
+  }
+  select.match:disabled { opacity: 1; }
+  .fb { display: block; margin-top: 4px; font-size: 13.5px; color: var(--accent); }
+  .fb .alt { color: var(--muted-foreground); }
+  .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; align-items: center; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 8px; padding: 7px 15px;
+    border: 1px solid var(--border); background: transparent; color: var(--foreground);
+  }
+  button.primary { background: var(--accent); color: #fff; border-color: transparent; font-weight: 600; }
+  button:disabled { opacity: .55; cursor: default; }
+  .hint { color: var(--muted-foreground); font-size: 13px; }
+</style>
+</head>
+<body>
+  <h2>N.M</h2>
+  <p class="task">Instruction exactly as in the textbook.</p>
+
+  <!-- только для упражнений на сопоставление: -->
+  <div class="parts">
+    <div><b>a</b> ...</div>
+    <div><b>b</b> ...</div>
+    <div><b>c</b> ...</div>
+    <div><b>d</b> ...</div>
+  </div>
+
+  <!-- только для упражнений с дневником/расписанием: -->
+  <!-- <div class="diary">
+    <div class="m">September</div>
+    <table class="d">
+      <tr><td class="day">20 Monday</td><td class="ampm">am</td><td><span class="t">11 am</span>Go to a production meeting</td></tr>
+      <tr><td></td><td class="ampm">pm</td><td><span class="t">2 pm</span>Work on production plans</td></tr>
+    </table>
+  </div> -->
+
+  <div class="ex"><span class="num">1</span>Sentence with a gap <input class="gap" id="q1" placeholder="your answer" autocomplete="off"></div>
+  <div class="ex"><span class="num">2</span>Sentence with a choice
+    <select class="match" id="q2"><option value=""></option><option>a</option><option>b</option><option>c</option><option>d</option></select></div>
+
+  <!-- «Rewrite the sentences»: исходное предложение с <u>подчёркнутым</u> куском + поле на всю строку -->
+  <!-- <div class="ex"><div><span class="num">2</span><u>Most days</u> I eat in the company restaurant.</div><input class="ans" id="r2" placeholder="Rewrite the sentence"></div> -->
+
+  <!-- «complete what he says about each day»: печатное начало фразы + поле .ans на всю строку, ученик пишет только продолжение -->
+  <!-- <div class="ex"><div><span class="num">2</span>On Tuesday I'm</div><input class="ans" id="a2" placeholder="your answer" autocomplete="off"></div> -->
+
+  <div class="actions">
+    <button class="primary" id="send">Send answers</button>
+    <button id="clear">Clear</button>
+    <span class="hint" id="st"></span>
+  </div>
+
+<script>
+  var exercise = 'N.M';
+  var ids = ['q1', 'q2'];
+  var st = document.getElementById('st');
+
+  document.getElementById('send').onclick = function () {
+    var parts = [];
+    for (var i = 0; i < ids.length; i++) {
+      var v = document.getElementById(ids[i]).value.trim();
+      if (v) parts.push((i + 1) + ') ' + v);
+    }
+    if (!parts.length) { st.textContent = 'Fill in the gaps first.'; return; }
+    var msg = 'My answers to ' + exercise + ':\n' + parts.join('\n');
+    if (window.hermes && window.hermes.send) {
+      window.hermes.send(msg);
+      st.textContent = 'Sent \u2713';
+      document.getElementById('send').disabled = true;
+    } else {
+      st.textContent = 'Send: ' + msg;
+    }
+  };
+
+  document.getElementById('clear').onclick = function () {
+    for (var i = 0; i < ids.length; i++) document.getElementById(ids[i]).value = '';
+    st.textContent = '';
+    document.getElementById('send').disabled = false;
+  };
+
+  for (var i = 0; i < ids.length; i++) {
+    document.getElementById(ids[i]).addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') document.getElementById('send').click();
+    });
+  }
+</script>
+<!--
+  ОБНОВЛЕНИЕ ПОСЛЕ ОТВЕТА: файл не переписывай целиком — добавь перед </body> второй <script>
+  (первый скрипт к этому моменту уже навесил обработчики на старые кнопки, это безопасно):
+  <script>
+    var res = {
+      q1: {ok: true,  val: '15 minutes early', fb: '&#10003; Correct'},
+      q2: {ok: false, val: 'I hardly ever have a big lunch...', fb: '&#10003; Right adverb &mdash; spelling: <b>hardly ever</b>'}
+    };
+    for (var k in res) {
+      var el = document.getElementById(k), card = el.parentNode;
+      card.className = 'ex ' + (res[k].ok ? 'ok' : 'fix');
+      el.value = res[k].val; el.disabled = true;
+      var fb = document.createElement('span'); fb.className = 'fb'; fb.innerHTML = res[k].fb; card.appendChild(fb);
+    }
+    document.querySelector('.actions').innerHTML =
+      '<button class="primary" data-hermes-send="Next exercise: N.(M+1)">Next: N.(M+1) &rarr;</button>';
+  </script>
+  Для matching el.value = 'c' работает так же (опции a–d в select уже есть).
+  Варианты ответа из ключа дописывай серым: '... <span class="alt">&nbsp;Also: ...</span>'.
+  Для «Over to you» окно проще: <h2>Over to you</h2>, .task, <textarea id="ta"> и та же кнопка;
+  текст задания — дословно из учебника, список наречий/слов можно повторить строкой над полем.
+-->
+</body>
+</html>
